@@ -86,9 +86,11 @@ locations = [
 # ---------------------------------------------------------------------------
 # Sources.
 # kind = "json" reads a public job-board API with dot paths.
+# kind = "rss" reads an RSS 2.0 or Atom feed.
 # kind = "html" reads a career page with CSS selectors (mode = "http",
 # "browser" for JavaScript pages, or "auto" to try http and fall back to
 # Playwright). HTML examples are in README.md and tests/fixtures/.
+# kind = "email" reads job alert emails over IMAP (see the end of this file).
 # ---------------------------------------------------------------------------
 
 [[sources]]
@@ -140,3 +142,50 @@ title_path = "position"
 url_path = "url"
 company_path = "company"
 location_path = "location"
+
+# ---------------------------------------------------------------------------
+# Job Bank Canada (official RSS job feed).
+# Job Bank's robots.txt allows crawling with a 5-second delay, and the feed is
+# made for feed readers. To use it:
+#   1. Search on https://www.jobbank.gc.ca/jobsearch/jobsearch (for example
+#      "IT support" near Mississauga, ON).
+#   2. Click "RSS Job Feed" at the bottom of the results page.
+#   3. Copy that link into url below and remove the leading "# " from the lines.
+# The feed link contains occupation codes (fcid=...). Without them the feed
+# ignores your search and returns all jobs.
+# This tool makes one request per source per run. If you add more than one
+# Job Bank source, raise request_delay_seconds to 5 in [settings].
+# ---------------------------------------------------------------------------
+
+# [[sources]]
+# name = "Job Bank Canada"
+# kind = "rss"
+# url = "https://www.jobbank.gc.ca/jobsearch/feed/jobSearchRSSfeed?fage=2&fcid=296432&fcid=296677&fcid=296730&term=information+technology+support&sort=D&rows=100"
+
+# ---------------------------------------------------------------------------
+# Indeed and LinkedIn job alert emails.
+# These are OFF by default because they need a mailbox (see README and .env).
+# 1. Copy .env.example to .env and fill in JOBWATCH_IMAP_USER and
+#    JOBWATCH_IMAP_PASSWORD.
+# 2. Turn on job alerts on Indeed and LinkedIn for your searches.
+# 3. Delete the leading "# " from the lines below.
+# The mailbox is opened read-only, so your emails stay unread.
+# ---------------------------------------------------------------------------
+
+# [[sources]]
+# name = "Indeed alerts"
+# kind = "email"
+# parser = "indeed"
+# from_contains = "indeed.com"
+# folder = "INBOX"
+# max_messages = 40
+# unread_only = false
+
+# [[sources]]
+# name = "LinkedIn alerts"
+# kind = "email"
+# parser = "linkedin"
+# from_contains = "linkedin.com"
+# folder = "INBOX"
+# max_messages = 40
+# unread_only = false

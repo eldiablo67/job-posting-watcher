@@ -16,6 +16,8 @@ config.toml  →  fetch source  →  extract jobs  →  filter keywords/location
   - `json` — public job-board APIs (Greenhouse boards, Remote OK) read with dot paths
   - `html` — server-rendered career pages read with CSS selectors (BeautifulSoup)
   - JavaScript-rendered pages with Playwright: `mode = "browser"`, or `mode = "auto"` to try plain HTTP first and fall back to a browser when the page has no job cards in the raw HTML
+  - `rss` — RSS 2.0 or Atom job feeds, such as the official Job Bank Canada RSS job feed
+  - `email` — your own Indeed and LinkedIn job-alert emails, read over IMAP (read-only). No website scraping.
 - **Whole-word keyword rules** — `ai` matches "AI Engineer" but not "Email Marketing"; include/exclude lists live in `config.toml`
 - **Location filter** — allowed places are configurable; a location made only of work-mode words ("Hybrid", "Remote") is treated as "not listed" and kept; empty locations are kept
 - **SQLite state** — `jobs` table (one row per clean URL) and `runs` table (what each run did, including errors)
@@ -49,7 +51,7 @@ python -m jobwatch run
 
 The real run writes `reports/digest-YYYY-MM-DD.md` and `data/jobs.db`.
 
-No API keys or `.env` are needed. Only public job-board APIs and public pages are read.
+No API keys or `.env` are needed for the default config. Only public job-board APIs and public pages are read. The optional email sources need a mailbox in `.env` (see below).
 
 ## Example run (real, 2026-12-31)
 
@@ -176,6 +178,95 @@ pip install playwright
 playwright install chromium
 ```
 
+## Job Bank Canada (RSS feed)
+
+Job Bank Canada is the Government of Canada job board. It has an official **RSS Job Feed** (a feed made for feed readers) and its `robots.txt` allows reading with a 5-second crawl delay. This tool reads that feed with the `rss` source kind.
+
+### Setup
+
+1. Open https://www.jobbank.gc.ca/jobsearch/jobsearch and search for your roles (for example "IT support" with location Mississauga, ON).
+2. On the results page, click **RSS Job Feed** at the bottom.
+3. Copy that link. It looks like:
+
+   ```
+   https://www.jobbank.gc.ca/jobsearch/feed/jobSearchRSSfeed?fage=2&fcid=296432&fcid=296677&fcid=296730&term=information+technology+support&sort=D&rows=100
+   ```
+
+   Copy the exact link from your search. The feed link contains occupation codes (`fcid=...`). Without them the feed ignores your search and returns all jobs.
+4. Open `config.toml`, find the commented Job Bank block, paste the link, and delete the leading `# ` from each line.
+5. Test it:
+
+   ```bash
+   python -m jobwatch run --source "Job Bank Canada" --dry-run
+   python -m jobwatch run --source "Job Bank Canada"
+   ```
+
+### How the RSS source works
+
+- `kind = "rss"` takes only a `name` and a `url` (the feed link). It reads RSS 2.0 and Atom.
+- Title comes from the item title; the link is cleaned like every other source (tracking parameters such as `source=` are dropped).
+- Job Bank puts the employer and location inside the item description as text ("Location: Mississauga (ON) Employer: Acme Salary: ..."). The parser takes `Location:` and `Employer:` from there; if they are missing, location is empty and the company falls back to the source name.
+- Date comes from `pubDate`.
+- The same job is never reported twice, like all other sources.
+- Job Bank asks for a **5-second crawl delay**. This tool makes one request per source per run, so one Job Bank source is fine. If you add more than one Job Bank source, set `request_delay_seconds = 5` in `[settings]`.
+
+## Indeed and LinkedIn (job alert emails)
+
+The tool does **not** scrape Indeed or LinkedIn. Both sites ban bots in their rules and block them, and your account can get limited or banned. That is also why there is no `indeed.com` or `linkedin.com` source block in the default config.
+
+Instead, **use their job alert emails**. You turn alerts on; both sites send you new jobs by email; the watcher reads those emails from your own mailbox and runs the links through the same filters and digest.
+
+### Setup
+
+1. **Indeed:** search for your roles (for example "IT support" near Mississauga, or remote), then turn on email alerts for the search.
+2. **LinkedIn:** search for your roles, then turn on daily or weekly job alerts by email.
+3. **Mailbox (Gmail shown):** turn on 2-Step Verification. Then create an App password: Google Account → Security → App passwords. Copy the 16-letter password.
+4. Copy `.env.example` to `.env` and fill in:
+
+   ```
+   JOBWATCH_IMAP_HOST=imap.gmail.com
+   JOBWATCH_IMAP_PORT=993
+   JOBWATCH_IMAP_USER=you@gmail.com
+   JOBWATCH_IMAP_PASSWORD=your-app-password
+   ```
+
+   `.env` is gitignored. Never commit it or paste the password in chat.
+5. Open `config.toml`, find the two commented `[[sources]]` blocks at the bottom, and delete the leading `# ` from each line.
+6. Test each source, then run everything:
+
+   ```bash
+   python -m jobwatch run --source "Indeed alerts"
+   python -m jobwatch run --source "LinkedIn alerts"
+   python -m jobwatch run
+   ```
+
+### How the email source works
+
+- The mailbox is opened **read-only**, so your emails stay unread and nothing is moved or deleted.
+- It scans the newest `max_messages` emails in `folder` (default `INBOX`).
+- Only mail whose sender contains `from_contains` is read (defaults: `indeed.com` for `parser = "indeed"`, `linkedin.com` for `parser = "linkedin"`). `subject_contains` is an optional extra filter.
+- **Indeed links:** any link with a job key (`jk=...`) becomes `https://indeed.com/viewjob?jk=<key>`. The job key is the same on every country domain, so one job has one URL.
+- **LinkedIn links:** any link like `/jobs/view/<id>` or `/jobs/view/<slug>-<id>` (including the `/comm/` form in emails) becomes `https://linkedin.com/jobs/view/<id>`.
+- The title comes from the link text, or the link's `title` attribute when the text is just "View job". Button links ("See more jobs", "Unsubscribe") are ignored.
+- Alert emails do not carry a reliable location, so email jobs have an empty location. The location filter keeps empty locations, and the digest shows "location not listed". Open the link to check where the job is.
+- Repeated alerts about the same job are ignored by the normal URL de-duplication.
+
+### Email source settings
+
+```toml
+[[sources]]
+name = "Indeed alerts"
+kind = "email"
+parser = "indeed"           # "indeed" or "linkedin"
+from_contains = "indeed.com" # optional; defaults by parser
+subject_contains = ""        # optional extra subject filter
+folder = "INBOX"
+max_messages = 40            # newest emails scanned per run
+unread_only = false          # true = scan only unread emails
+```
+
+Mailbox settings (`JOBWATCH_IMAP_*`) are in `.env` and loaded from the folder where you run the tool.
+
 ## Scheduling
 
 ### Windows Task Scheduler
@@ -210,15 +301,19 @@ python -m pytest
 The tests are fully offline. They start a local web server for the sample pages in `tests/fixtures/`:
 
 - `greenhouse_sample.json`, `remoteok_sample.json` — fake job-board API responses
+- `jobbank_rss_sample.xml` — a fake Job Bank RSS feed
+- `email_indeed_alert.html`, `email_linkedin_alert.html` — fake alert emails
 - `sample_careers.html` — a fake career page, including a duplicate job with a tracking link
 - `js_careers.html` — a fake page whose job list is built by JavaScript (browser tests)
 
-All sample companies are fictional. There are 49 tests. They cover parsing (JSON + HTML), URL cleanup, filters and word boundaries, the SQLite store, one broken source not stopping the run, dry-run writing nothing, duplicate handling, a second run reporting zero new jobs, digest append on the same day, CLI exit codes, and config validation.
+All sample companies are fictional. There are 74 tests. They cover parsing (JSON + HTML + RSS/Atom + alert emails), URL cleanup, filters and word boundaries, the SQLite store, one broken source not stopping the run, dry-run writing nothing, duplicate handling, a second run reporting zero new jobs, digest append on the same day, CLI exit codes, config validation, the email source (with a fake IMAP server), and `.env` loading.
 
 ## What I ran and what I did not
 
 - **Ran for real:** the default `config.toml` (Anthropic, Cloudflare, Elastic, Stripe and Remote OK) on 2026-12-31. First run found 8 new matching jobs, second run found 0 new. `run --dry-run`, `list`, `history` and `pytest` also passed.
 - **Ran only on sample data:** the HTML source path (tests, local fixture server).
+- **Ran only on a sample feed:** the RSS source (`kind = "rss"`, built for Job Bank Canada). jobbank.gc.ca timed out from my build machine, so I could not fetch the live feed. The parser follows the real feed format (title, link, description with Location and Employer, pubDate) and is tested on a sample feed file. Try `python -m jobwatch run --source "Job Bank Canada" --dry-run` from your home network.
+- **Ran only with a fake mailbox:** the email source (Indeed and LinkedIn alert parsing, IMAP flow, `.env` loading). Tests use local sample alert emails in `tests/fixtures/` and a fake IMAP server. I did not connect it to a real Gmail inbox because I have no mailbox credentials. If a real alert email has a different layout, the parser may need a small change; send me one sample email (with links only, no personal data) and I will fix it.
 - **Not run:** the Playwright browser path (`mode = "browser"` and the `auto` fallback). The code is written and two tests cover it on the local JS sample page, but those tests are skipped when Chromium cannot start. In the build environment Chromium could not launch because system libraries were missing and there was no admin right to install them. On Windows, install Playwright as shown above and run `python -m pytest`; the two skipped tests should then run.
 - **Not run:** Windows Task Scheduler and cron examples. They are standard commands, but I did not schedule them on a machine.
 
@@ -229,6 +324,9 @@ All sample companies are fictional. There are 49 tests. They cover parsing (JSON
 - Job-board APIs and career page layouts change. The Greenhouse and Remote OK APIs worked on 2026-12-31. A company that moves to another job board needs a new `[[sources]]` block, and an HTML page needs its selectors updated.
 - I do not scrape login pages or sites that block bots. The default sources are public job-board APIs. The Remote OK API asks users to link back to Remote OK and credit it as a source; the digest links to each posting, and this README credits Remote OK.
 - Saved jobs and digests are local files. There is no email or push alert. `reports/` and `data/` are gitignored, so a fresh clone starts with an empty database.
+- The email source depends on how Indeed and LinkedIn format their alert emails. Those layouts change from time to time. The parsers find job links by their URL pattern (job key / job id), which is more stable than CSS classes, but they still need checking if a site changes.
+- Indeed and LinkedIn alerts also depend on you having alerts turned on. The tool cannot turn them on for you.
+- Job Bank's RSS feed link has to be copied from your own search, because the search is inside the link (`fcid` and `term` values). Job Bank can change the feed link or the feed format.
 - No AI model is used in this project. It is an automation tool: fetch, filter, store, report.
 
 ## Project files
@@ -236,11 +334,15 @@ All sample companies are fictional. There are 49 tests. They cover parsing (JSON
 ```
 job-watcher/
 ├── config.toml              settings, keyword rules and sources
+├── .env.example             mailbox settings template (copy to .env)
 ├── jobwatch/
 │   ├── cli.py               run / list / history, exit codes
 │   ├── config.py            load and validate config.toml
 │   ├── pipeline.py          run loop: fetch, filter, de-dupe, save, digest
-│   ├── sources.py           JSON, HTML and Playwright fetchers + parsers
+│   ├── sources.py           JSON, HTML, RSS/Atom and Playwright fetchers + parsers
+│   ├── mailbox.py           Indeed / LinkedIn job alert emails over IMAP
+│   ├── env.py               tiny .env loader
+│   ├── errors.py            FetchError, BrowserUnavailable
 │   ├── filters.py           whole-word keyword and location rules
 │   ├── store.py             SQLite tables and queries
 │   ├── digest.py            Markdown digest build and write
@@ -253,6 +355,8 @@ job-watcher/
 
 ## How to talk about this on a resume
 
-- Built a Python command-line job watcher that checks public job-board APIs and career pages, filters postings by whole-word keyword and location rules, keeps state in SQLite, and writes a Markdown digest of new matches only.
+- Built a Python command-line job watcher that checks public job-board APIs, RSS feeds and career pages, filters postings by whole-word keyword and location rules, keeps state in SQLite, and writes a Markdown digest of new matches only.
 - Added URL cleanup and de-duplication so the same posting is never reported twice, plus per-source error isolation, retry/backoff, dry-run mode, and exit codes for scheduled runs.
 - Added an HTML source adapter (BeautifulSoup) and a Playwright path for JavaScript-rendered pages, with an offline pytest suite that uses local sample pages and a fake job-board API.
+- Added an email source that reads Indeed and LinkedIn job-alert emails over IMAP in read-only mode, pulls out job links by URL pattern, and feeds them into the same filter, de-duplication and digest pipeline; tested with a fake IMAP server and sample alert emails.
+- Added an RSS/Atom source for the official Job Bank Canada job feed; it parses employer and location out of the feed description and feeds the same pipeline.
