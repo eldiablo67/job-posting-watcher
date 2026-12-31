@@ -1,0 +1,142 @@
+# Job Posting Watcher configuration.
+# Edit the keyword lists and sources below. No secrets are needed.
+
+[settings]
+db_path = "data/jobs.db"
+reports_dir = "reports"
+request_delay_seconds = 1.0      # pause between sources (be polite to free APIs)
+timeout_seconds = 20
+retries = 2                      # extra attempts on network errors and 5xx
+retry_backoff_seconds = 0.8
+user_agent = "JobPostingWatcher/1.0 (personal job search tool; https://github.com/eldiablo67/job-posting-watcher)"
+
+[filters]
+# A title must contain at least one include word and no exclude word.
+# Matching is whole-word and case-insensitive, so "ai" does not match "email".
+include = [
+  "help desk",
+  "service desk",
+  "it support",
+  "technical support",
+  "support specialist",
+  "support analyst",
+  "support technician",
+  "support engineer",
+  "customer support",
+  "desktop support",
+  "application support",
+  "it technician",
+  "systems administrator",
+  "junior",
+  "data analyst",
+  "ai engineer",
+  "ai research",
+  "machine learning",
+  "ml engineer",
+  "qa analyst",
+  "automation",
+]
+
+exclude = [
+  "senior",
+  "sr.",
+  "staff",
+  "principal",
+  "lead",
+  "manager",
+  "director",
+  "head of",
+  "vice president",
+  "account executive",
+  "sales",
+  "recruiter",
+  "talent",
+  "counsel",
+  "legal",
+  "finance",
+  "accounting",
+  "tax",
+  "payroll",
+  "marketing",
+  "designer",
+  "nurse",
+  "physician",
+  "phd",
+  "intern",
+  "co-op",
+]
+
+# A listed location must contain one of these words. Empty locations are kept.
+# "remote" alone is not listed on purpose, so "Remote, United Kingdom" is skipped.
+locations = [
+  "canada",
+  "ontario",
+  "toronto",
+  "mississauga",
+  "brampton",
+  "waterloo",
+  "ottawa",
+  "vancouver",
+  "montreal",
+  "worldwide",
+  "anywhere",
+  "north america",
+]
+
+# ---------------------------------------------------------------------------
+# Sources.
+# kind = "json" reads a public job-board API with dot paths.
+# kind = "html" reads a career page with CSS selectors (mode = "http",
+# "browser" for JavaScript pages, or "auto" to try http and fall back to
+# Playwright). HTML examples are in README.md and tests/fixtures/.
+# ---------------------------------------------------------------------------
+
+[[sources]]
+name = "Anthropic"
+kind = "json"
+url = "https://boards-api.greenhouse.io/v1/boards/anthropic/jobs?content=false"
+jobs_path = "jobs"
+title_path = "title"
+url_path = "absolute_url"
+location_path = "location.name"
+posted_path = "updated_at"
+
+[[sources]]
+name = "Cloudflare"
+kind = "json"
+url = "https://boards-api.greenhouse.io/v1/boards/cloudflare/jobs?content=false"
+jobs_path = "jobs"
+title_path = "title"
+url_path = "absolute_url"
+location_path = "location.name"
+posted_path = "updated_at"
+
+[[sources]]
+name = "Elastic"
+kind = "json"
+url = "https://boards-api.greenhouse.io/v1/boards/elastic/jobs?content=false"
+jobs_path = "jobs"
+title_path = "title"
+url_path = "absolute_url"
+location_path = "location.name"
+posted_path = "updated_at"
+
+[[sources]]
+name = "Stripe"
+kind = "json"
+url = "https://boards-api.greenhouse.io/v1/boards/stripe/jobs?content=false"
+jobs_path = "jobs"
+title_path = "title"
+url_path = "absolute_url"
+location_path = "location.name"
+posted_path = "updated_at"
+
+[[sources]]
+name = "Remote OK"
+kind = "json"
+url = "https://remoteok.com/api"
+jobs_path = ""
+title_path = "position"
+url_path = "url"
+company_path = "company"
+location_path = "location"
