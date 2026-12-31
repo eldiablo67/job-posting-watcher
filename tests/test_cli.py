@@ -102,7 +102,7 @@ def test_bad_toml_exit_code_2(tmp_path, capsys):
 def test_config_validation_errors(tmp_path, capsys):
     cases = {
         "no_sources": '[settings]\ndb_path="x.db"\n',
-        "bad_kind": '[[sources]]\nname="A"\nkind="rss"\nurl="https://e.test"\n',
+        "bad_kind": '[[sources]]\nname="A"\nkind="xml"\nurl="https://e.test"\n',
         "html_no_selectors": '[[sources]]\nname="A"\nkind="html"\nurl="https://e.test"\n',
         "bad_url": '[[sources]]\nname="A"\nkind="json"\nurl="ftp://e.test"\n',
     }

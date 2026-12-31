@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>information technology support - Job Bank (sample feed)</title>
+    <link>https://www.jobbank.gc.ca/jobsearch/jobsearch</link>
+    <description>Sample Job Bank RSS feed for tests. Not real data.</description>
+    <item>
+      <title>information technology (IT) support technician</title>
+      <link>https://www.jobbank.gc.ca/jobsearch/jobposting/50980606?source=searchresults</link>
+      <description><![CDATA[<p>Job number: 3748025 Location: Mississauga (ON) Employer: Karmakarah Technologies Inc. Salary: $19.00 to $24.00 hourly</p>]]></description>
+      <pubDate>2026-12-30T16:00:00Z</pubDate>
+    </item>
+    <item>
+      <title>technical support specialist - information technology (IT)</title>
+      <link>https://www.jobbank.gc.ca/jobsearch/jobposting/50342501?source=searchresults</link>
+      <description><![CDATA[<p>Job number: 3676288 Location: Toronto (ON) Employer: Ontario Wholesale Energy Gas &amp; Electric Salary: $36.95 hourly</p>]]></description>
+      <pubDate>2026-12-29T15:30:00Z</pubDate>
+    </item>
+    <item>
+      <title>senior support analyst</title>
+      <link>https://www.jobbank.gc.ca/jobsearch/jobposting/50447431?source=searchresults</link>
+      <description><![CDATA[<p>Job number: 3690549 Location: Concord (ON) Employer: Merchant 1 Payments Salary: $37.00 hourly</p>]]></description>
+      <pubDate>2026-12-28T10:00:00Z</pubDate>
+    </item>
+    <item>
+      <title>cook</title>
+      <link>https://www.jobbank.gc.ca/jobsearch/jobposting/51016209?source=searchresults</link>
+      <description><![CDATA[<p>Job number: 3753862 Location: Québec (QC) Employer: Restaurant Continental inc Salary: $19.00 hourly</p>]]></description>
+      <pubDate>2026-12-28T09:00:00Z</pubDate>
+    </item>
+    <item>
+      <title>Item without a link</title>
+      <description>Location: Toronto (ON) Employer: Sample Co</description>
+    </item>
+  </channel>
+</rss>
