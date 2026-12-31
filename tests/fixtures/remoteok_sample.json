@@ -1,0 +1,30 @@
+[
+  {
+    "legal": "API Terms of Service: sample entry, not a job. Link back to Remote OK when you use this API.",
+    "last_updated": 1798678803
+  },
+  {
+    "position": "Help Desk Technician",
+    "company": "Sample Remote Co",
+    "location": "Worldwide",
+    "url": "https://remoteok.com/remote-jobs/remote-help-desk-technician-sample-1001"
+  },
+  {
+    "position": "Customer Support Specialist",
+    "company": "Another Sample Co",
+    "location": "US Only",
+    "url": "https://remoteok.com/remote-jobs/remote-customer-support-specialist-another-1002"
+  },
+  {
+    "position": "Senior Support Engineer",
+    "company": "Third Sample Co",
+    "location": "Worldwide",
+    "url": "https://remoteok.com/remote-jobs/remote-senior-support-engineer-third-1003"
+  },
+  {
+    "position": "AI Automation Specialist",
+    "company": "Fourth Sample Co",
+    "location": "North America",
+    "url": "https://remoteok.com/remote-jobs/remote-ai-automation-specialist-fourth-1004?utm_source=api"
+  }
+]

@@ -1,0 +1,40 @@
+{
+  "jobs": [
+    {
+      "title": "Junior IT Support Technician",
+      "absolute_url": "https://job-boards.greenhouse.io/northwind/jobs/101?gh_src=abc123",
+      "location": {"name": "Toronto, ON"},
+      "updated_at": "2026-12-28T10:00:00-05:00"
+    },
+    {
+      "title": "AI Engineer, Applied",
+      "absolute_url": "https://job-boards.greenhouse.io/northwind/jobs/102?gh_src=xyz789",
+      "location": {"name": "Remote - Canada"},
+      "updated_at": "2026-12-29T09:00:00-05:00"
+    },
+    {
+      "title": "Senior IT Support Specialist",
+      "absolute_url": "https://job-boards.greenhouse.io/northwind/jobs/103",
+      "location": {"name": "Toronto, ON"},
+      "updated_at": "2026-12-20T08:00:00-05:00"
+    },
+    {
+      "title": "Email Marketing Manager",
+      "absolute_url": "https://job-boards.greenhouse.io/northwind/jobs/104",
+      "location": {"name": "Toronto, ON"},
+      "updated_at": "2026-12-21T08:00:00-05:00"
+    },
+    {
+      "title": "Customer Support Specialist",
+      "absolute_url": "https://job-boards.greenhouse.io/northwind/jobs/105",
+      "location": {"name": "Remote, United Kingdom"},
+      "updated_at": "2026-12-22T08:00:00-05:00"
+    },
+    {
+      "title": "Technical Support Engineer",
+      "absolute_url": "https://job-boards.greenhouse.io/northwind/jobs/106",
+      "location": {"name": "Toronto, ON"},
+      "updated_at": "2026-12-30T08:00:00-05:00"
+    }
+  ]
+}

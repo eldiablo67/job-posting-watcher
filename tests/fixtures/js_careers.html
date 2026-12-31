@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Careers — JS Sample Co (sample page)</title>
+</head>
+<body>
+  <h1>Open roles at JS Sample Co</h1>
+  <p>Sample page: the job list is built by JavaScript, like many real career pages.</p>
+  <ul class="job-list" id="jobs"></ul>
+  <script>
+    const jobs = [
+      { title: "Junior Software Developer", url: "/careers/jobs/junior-software-developer", location: "Toronto, ON" },
+      { title: "Service Desk Analyst", url: "/careers/jobs/service-desk-analyst", location: "Remote, Canada" },
+      { title: "Senior Software Developer", url: "/careers/jobs/senior-software-developer", location: "Toronto, ON" }
+    ];
+    document.getElementById("jobs").innerHTML = jobs.map(function (j) {
+      return '<li class="job-card"><h3><a href="' + j.url + '">' + j.title +
+        '</a></h3><span class="location">' + j.location + '</span></li>';
+    }).join("");
+  </script>
+</body>
+</html>
