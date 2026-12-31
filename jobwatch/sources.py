@@ -1,15 +1,19 @@
 """Fetch a source and turn it into Job records.
 
-Three fetch paths:
+Fetch paths:
   - JSON API (kind = "json")
+  - RSS / Atom feed (kind = "rss")
   - server-rendered HTML (kind = "html", mode = "http" or "auto")
   - JavaScript-rendered HTML via Playwright (mode = "browser", or "auto" fallback)
+  - email sources live in mailbox.py (kind = "email")
 """
 
 from __future__ import annotations
 
 import json
+import re
 import time
+import xml.etree.ElementTree as ET
 from typing import Any, Callable
 from urllib.parse import urljoin
 
@@ -17,16 +21,9 @@ import requests
 from bs4 import BeautifulSoup
 
 from .config import Config, Source
+from .errors import BrowserUnavailable, FetchError
 from .models import Job
 from .urls import canonicalize_url
-
-
-class FetchError(Exception):
-    """A source could not be fetched or parsed."""
-
-
-class BrowserUnavailable(Exception):
-    """Playwright or its browser is not installed."""
 
 
 def _clean(text: str) -> str:
@@ -154,6 +151,68 @@ def parse_html_jobs(html: str, source: Source) -> list[Job]:
     return jobs
 
 
+RSS_LOCATION_RE = re.compile(r"Location:\s*(.+?)(?=\s+Employer:|\s+Salary:|$)", re.IGNORECASE)
+RSS_EMPLOYER_RE = re.compile(r"Employer:\s*(.+?)(?=\s+Salary:|$)", re.IGNORECASE)
+
+
+def _local_name(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1].lower()
+
+
+def _rss_child_text(item: ET.Element, names: set[str]) -> str:
+    for child in item:
+        if _local_name(child.tag) in names and (child.text or "").strip():
+            return child.text.strip()
+    return ""
+
+
+def _rss_link(item: ET.Element) -> str:
+    for child in item:
+        if _local_name(child.tag) == "link":
+            href = (child.get("href") or "").strip()
+            if href:
+                return href
+            if (child.text or "").strip():
+                return child.text.strip()
+    return ""
+
+
+def parse_rss_jobs(xml_text: str, source: Source) -> list[Job]:
+    """Turn an RSS 2.0 or Atom job feed into jobs.
+
+    Job Bank's official RSS feed puts the employer and location inside the
+    description text ("Location: Toronto (ON) Employer: Acme Salary: ...").
+    """
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError as exc:
+        raise FetchError(f"RSS/Atom parse error: {exc}") from exc
+
+    items = [el for el in root.iter() if _local_name(el.tag) in {"item", "entry"}]
+    jobs: list[Job] = []
+    for item in items:
+        title = _clean(_rss_child_text(item, {"title"}) or "")
+        url = _rss_link(item)
+        if not title or not url:
+            continue
+        raw_description = _rss_child_text(item, {"description", "summary", "content"})
+        description = _clean(BeautifulSoup(raw_description, "html.parser").get_text(" "))
+        location = RSS_LOCATION_RE.search(description)
+        employer = RSS_EMPLOYER_RE.search(description)
+        posted = _rss_child_text(item, {"pubdate", "published", "updated"})
+        jobs.append(
+            Job(
+                source=source.name,
+                company=_clean(employer.group(1)) if employer else source.name,
+                title=title,
+                url=canonicalize_url(url),
+                location=_clean(location.group(1)) if location else "",
+                posted=posted,
+            )
+        )
+    return jobs
+
+
 def fetch_html_browser(
     url: str,
     *,
@@ -199,10 +258,16 @@ def fetch_source(
 ) -> list[Job]:
     """Fetch and parse one source. Raises FetchError on failure."""
     s = cfg.settings
+
+    if source.kind == "email":
+        from .mailbox import fetch_email_jobs
+
+        return fetch_email_jobs(source, cfg, log=log)
+
     if source.mode == "http":
         http_only = True  # explicit choice in the config
 
-    if source.kind == "json":
+    if source.kind in {"json", "rss"}:
         text = fetch_text(
             source.url,
             timeout=s.timeout_seconds,
@@ -211,6 +276,8 @@ def fetch_source(
             backoff=s.retry_backoff_seconds,
             session=session,
         )
+        if source.kind == "rss":
+            return parse_rss_jobs(text, source)
         try:
             data = json.loads(text)
         except json.JSONDecodeError as exc:
