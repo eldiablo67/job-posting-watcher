@@ -8,6 +8,7 @@ from pathlib import Path
 
 from . import __version__
 from .config import ConfigError, load_config
+from .env import load_env_file
 from .pipeline import run
 from .store import Store
 
@@ -126,6 +127,7 @@ def _cmd_history(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
+    load_env_file()  # .env in the current folder, if it exists
     try:
         if args.command == "run":
             return _cmd_run(args)

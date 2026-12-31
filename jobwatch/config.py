@@ -32,8 +32,8 @@ class Filters:
 @dataclass
 class Source:
     name: str
-    kind: str  # "json" or "html"
-    url: str
+    kind: str  # "json", "html", "rss" or "email"
+    url: str = ""
     mode: str = "http"  # "http", "browser" or "auto" (html only)
     # JSON sources
     jobs_path: str = ""
@@ -51,6 +51,13 @@ class Source:
     posted_selector: str = ""
     # Browser sources
     wait_selector: str = ""
+    # Email sources (job alert emails, read over IMAP)
+    parser: str = ""  # "indeed" or "linkedin"
+    folder: str = "INBOX"
+    from_contains: str = ""
+    subject_contains: str = ""
+    max_messages: int = 40
+    unread_only: bool = False
 
 
 @dataclass
@@ -80,11 +87,14 @@ def _source_from_dict(raw: dict, index: int) -> Source:
     name = _require(raw, "name", where)
     where = f"source '{name}'"
     kind = _require(raw, "kind", where).lower()
-    if kind not in {"json", "html"}:
-        raise ConfigError(f"{where}: kind must be 'json' or 'html'")
-    url = _require(raw, "url", where)
-    if not url.startswith(("http://", "https://", "file://")):
-        raise ConfigError(f"{where}: url must start with http://, https:// or file://")
+    if kind not in {"json", "html", "rss", "email"}:
+        raise ConfigError(f"{where}: kind must be 'json', 'html', 'rss' or 'email'")
+    if kind == "email":
+        url = str(raw.get("url", "")).strip()
+    else:
+        url = _require(raw, "url", where)
+        if not url.startswith(("http://", "https://", "file://")):
+            raise ConfigError(f"{where}: url must start with http://, https:// or file://")
 
     source = Source(
         name=name,
@@ -104,6 +114,12 @@ def _source_from_dict(raw: dict, index: int) -> Source:
         company_selector=str(raw.get("company_selector", "")),
         posted_selector=str(raw.get("posted_selector", "")),
         wait_selector=str(raw.get("wait_selector", "")),
+        parser=str(raw.get("parser", "")).lower(),
+        folder=str(raw.get("folder", "INBOX")),
+        from_contains=str(raw.get("from_contains", "")),
+        subject_contains=str(raw.get("subject_contains", "")),
+        max_messages=int(raw.get("max_messages", 40)),
+        unread_only=bool(raw.get("unread_only", False)),
     )
 
     if source.mode not in {"http", "browser", "auto"}:
@@ -112,6 +128,13 @@ def _source_from_dict(raw: dict, index: int) -> Source:
         raise ConfigError(f"{where}: html source needs 'item_selector' and 'title_selector'")
     if kind == "json" and not source.url_path:
         raise ConfigError(f"{where}: json source needs 'url_path'")
+    if kind == "email":
+        if source.parser not in {"indeed", "linkedin"}:
+            raise ConfigError(f"{where}: email source needs 'parser' set to 'indeed' or 'linkedin'")
+        if source.max_messages < 1:
+            raise ConfigError(f"{where}: max_messages must be 1 or more")
+        if not source.folder.strip():
+            raise ConfigError(f"{where}: folder must not be empty")
     return source
 
 
